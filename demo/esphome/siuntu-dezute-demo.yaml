@@ -99,8 +99,11 @@ globals:
     initial_value: '0'
   - id: kodas
     type: std::string
-    initial_value: '"000000"'
-  - id: pozicija
+    initial_value: '""'
+  - id: grupe
+    type: int
+    initial_value: '-1'
+  - id: skaitmuo
     type: int
     initial_value: '0'
   - id: pranesimas
@@ -139,13 +142,16 @@ display:
       it.print(160, 12, id(mazas), Color(160, 170, 180), TextAlign::TOP_CENTER, "Siuntu dezute - DEMO");
       it.print(160, 55, id(mazas), Color(255, 255, 255), TextAlign::TOP_CENTER, id(pranesimas).c_str());
       if (id(busena) == 0) {
-        for (int i = 0; i < 6; i++) {
-          int x = 34 + i * 44;
-          it.rectangle(x, 100, 38, 52, i == id(pozicija) ? Color(0, 200, 100) : Color(110, 120, 130));
-          char c[2] = {id(kodas)[i], 0};
-          it.print(x + 19, 126, id(didelis), Color(255, 255, 255), TextAlign::CENTER, c);
+        for (int i = 0; i < 5; i++) {
+          int x = 50 + i * 44;
+          bool pending = i == (int) id(kodas).size() && id(grupe) >= 0;
+          it.rectangle(x, 100, 38, 52, pending ? Color(0, 200, 100) : Color(110, 120, 130));
+          if (i < (int) id(kodas).size() || pending) {
+            char c[2] = {pending ? char('0' + id(skaitmuo)) : id(kodas)[i], 0};
+            it.print(x + 19, 126, id(didelis), Color(255, 255, 255), TextAlign::CENTER, c);
+          }
         }
-        it.print(160, 177, id(mazas), Color(160, 170, 180), TextAlign::TOP_CENTER, "A: -    B: +    C: toliau");
+        it.print(160, 177, id(mazas), Color(160, 170, 180), TextAlign::TOP_CENTER, "A: 0123   B: 456   C: 789");
         it.print(160, 200, id(mazas), Color(160, 170, 180), TextAlign::TOP_CENTER, "Laikyti C: isvalyti");
       }
 
@@ -230,15 +236,9 @@ binary_sensor:
     filters:
       - delayed_on_off: 20ms
     on_press:
-      - if:
-          condition:
-            lambda: 'return id(busena) == 0;'
-          then:
-            - lambda: |-
-                char &digit = id(kodas)[id(pozicija)];
-                digit = digit == '0' ? '9' : digit - 1;
-            - script.execute: ivesties_laikmatis
-            - component.update: ekranas
+      - script.execute:
+          id: ivesti_skaitmeni
+          nauja_grupe: 0
   - platform: gpio
     id: mygtukas_b
     internal: true
@@ -249,15 +249,9 @@ binary_sensor:
     filters:
       - delayed_on_off: 20ms
     on_press:
-      - if:
-          condition:
-            lambda: 'return id(busena) == 0;'
-          then:
-            - lambda: |-
-                char &digit = id(kodas)[id(pozicija)];
-                digit = digit == '9' ? '0' : digit + 1;
-            - script.execute: ivesties_laikmatis
-            - component.update: ekranas
+      - script.execute:
+          id: ivesti_skaitmeni
+          nauja_grupe: 1
   - platform: gpio
     id: mygtukas_c
     internal: true
@@ -267,45 +261,17 @@ binary_sensor:
       mode: INPUT
     filters:
       - delayed_on_off: 20ms
+    on_press:
+      - script.stop: skaitmens_laikmatis
     on_click:
       - min_length: 50ms
         max_length: 999ms
         then:
-          - if:
-              condition:
-                lambda: 'return id(busena) == 0;'
-              then:
-                - if:
-                    condition:
-                      lambda: 'return id(pozicija) < 5;'
-                    then:
-                      - lambda: 'id(pozicija)++;'
-                      - script.execute: ivesties_laikmatis
-                    else:
-                      - script.stop: ivesties_laikmatis
-                      - if:
-                          condition:
-                            api.connected:
-                              state_subscription_only: true
-                          then:
-                            - lambda: |-
-                                id(busena) = 4;
-                                id(uzklausos_nr) = id(uzklausos_nr) == 2147483647 ? 1 : id(uzklausos_nr) + 1;
-                                id(pranesimas) = "Tikrinama...";
-                            - homeassistant.event:
-                                event: esphome.siuntu_dezute_demo_kodas
-                                data:
-                                  kodas: !lambda 'return id(kodas);'
-                                  request_id: !lambda 'return std::to_string(id(uzklausos_nr));'
-                            - script.execute: atsakymo_laikmatis
-                          else:
-                            - lambda: 'id(pranesimas) = "Nera rysio su serveriu";'
-                      - lambda: |-
-                          id(kodas) = "000000";
-                          id(pozicija) = 0;
-                - component.update: ekranas
+          - script.execute:
+              id: ivesti_skaitmeni
+              nauja_grupe: 2
       - min_length: 1s
-        max_length: 10s
+        max_length: 60s
         then:
           - if:
               condition:
@@ -313,8 +279,8 @@ binary_sensor:
               then:
                 - script.stop: ivesties_laikmatis
                 - lambda: |-
-                    id(kodas) = "000000";
-                    id(pozicija) = 0;
+                    id(kodas).clear();
+                    id(grupe) = -1;
                     id(pranesimas) = "Iveskite koda";
                 - component.update: ekranas
 
@@ -324,13 +290,85 @@ text_sensor:
     name: Dezutes turinys
 
 script:
+  - id: ivesti_skaitmeni
+    mode: single
+    parameters:
+      nauja_grupe: int
+    then:
+      - if:
+          condition:
+            lambda: 'return id(busena) == 0;'
+          then:
+            - if:
+                condition:
+                  lambda: 'return id(grupe) >= 0 && id(grupe) != nauja_grupe;'
+                then:
+                  - script.stop: skaitmens_laikmatis
+                  - script.execute: patvirtinti_skaitmeni
+            - if:
+                condition:
+                  lambda: 'return id(busena) == 0 && id(kodas).size() < 5;'
+                then:
+                  - lambda: |-
+                      if (id(grupe) == nauja_grupe) {
+                        const int first = nauja_grupe == 0 ? 0 : (nauja_grupe == 1 ? 4 : 7);
+                        const int count = nauja_grupe == 0 ? 4 : 3;
+                        id(skaitmuo) = first + (id(skaitmuo) - first + 1) % count;
+                      } else {
+                        id(grupe) = nauja_grupe;
+                        id(skaitmuo) = nauja_grupe == 0 ? 0 : (nauja_grupe == 1 ? 4 : 7);
+                      }
+                      id(pranesimas) = "Iveskite koda";
+                  - script.execute: skaitmens_laikmatis
+                  - script.execute: ivesties_laikmatis
+                  - component.update: ekranas
+  - id: skaitmens_laikmatis
+    mode: restart
+    then:
+      - delay: 1200ms
+      - script.execute: patvirtinti_skaitmeni
+  - id: patvirtinti_skaitmeni
+    mode: single
+    then:
+      - if:
+          condition:
+            lambda: 'return id(busena) == 0 && id(grupe) >= 0;'
+          then:
+            - lambda: |-
+                id(kodas) += char('0' + id(skaitmuo));
+                id(grupe) = -1;
+            - if:
+                condition:
+                  lambda: 'return id(kodas).size() == 5;'
+                then:
+                  - script.stop: ivesties_laikmatis
+                  - if:
+                      condition:
+                        api.connected:
+                          state_subscription_only: true
+                      then:
+                        - lambda: |-
+                            id(busena) = 4;
+                            id(uzklausos_nr) = id(uzklausos_nr) == 2147483647 ? 1 : id(uzklausos_nr) + 1;
+                            id(pranesimas) = "Tikrinama...";
+                        - homeassistant.event:
+                            event: esphome.siuntu_dezute_demo_kodas
+                            data:
+                              kodas: !lambda 'return id(kodas);'
+                              request_id: !lambda 'return std::to_string(id(uzklausos_nr));'
+                        - script.execute: atsakymo_laikmatis
+                      else:
+                        - lambda: 'id(pranesimas) = "Nera rysio su serveriu";'
+                  - lambda: 'id(kodas).clear();'
+            - component.update: ekranas
   - id: ivesties_laikmatis
     mode: restart
     then:
       - delay: 30s
+      - script.stop: skaitmens_laikmatis
       - lambda: |-
-          id(kodas) = "000000";
-          id(pozicija) = 0;
+          id(kodas).clear();
+          id(grupe) = -1;
           id(pranesimas) = "Iveskite koda";
       - component.update: ekranas
   - id: atsakymo_laikmatis
