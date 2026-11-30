@@ -12,7 +12,7 @@ Reikia tik M5Stack Basic su integruotu ekranu ir A/B/C mygtukais, USB duomenų l
 ## Bandymas
 
 1. Skydelyje **Siuntu dezute demo** sugeneruok kodą. Jis galioja 5 minutes ir naudojamas tik vieną kartą; po 3 neteisingų bandymų įvestis blokuojama 5 minutėms.
-2. M5Stack ekrane A mažina pasirinktą skaitmenį, B didina, C pereina prie kito. Paspaudus C ties šeštu skaitmeniu kodas siunčiamas į Home Assistant. Ilgai laikant C įvestis išvaloma; po 30 sekundžių neveikimo ji taip pat išvaloma.
+2. Įvesk penkiaženklį kodą kaip sename mygtukiniame telefone: A perjungia `0 → 1 → 2 → 3`, B – `4 → 5 → 6`, C – `7 → 8 → 9`. Pavyzdžiui, keturi greiti A paspaudimai parenka `3`. Palauk 1,2 sekundės arba paspausk kitą mygtuką, kad patvirtintum skaitmenį; norint pakartoti tos pačios grupės skaitmenį, būtina palaukti. Patvirtinus penktą skaitmenį kodas siunčiamas automatiškai. Ilgai laikant C įvestis išvaloma; po 30 sekundžių neveikimo ji taip pat išvaloma.
 3. Patvirtinus kodą skydelyje įjunk **Atidaryti dureles** per 30 sekundžių. Įjunk arba išjunk **Siunta aptikta**, tada išjunk **Atidaryti dureles**. Dėžutė imituojamai užsirakina ir pateikia pristatymo pranešimą bei turinio būseną. Jei durelės neatidaromos laiku, ji vėl užsirakina.
 4. Atidarius imituojamas dureles be kodo gaunamas įspėjimas. Užrakto, durelių ir siuntos būsenos skydelyje nėra fizinių jutiklių matavimai.
 
