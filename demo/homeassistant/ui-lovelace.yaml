@@ -1,0 +1,55 @@
+title: Siuntu dezute demo
+views:
+  - title: Apzvalga
+    path: overview
+    icon: mdi:package-variant-closed
+    cards:
+      - type: button
+        name: Sugeneruoti kodą kurjeriui
+        icon: mdi:form-textbox-password
+        entity: script.siuntu_dezute_demo_generuoti_koda
+        tap_action:
+          action: call-service
+          service: script.turn_on
+          target:
+            entity_id: script.siuntu_dezute_demo_generuoti_koda
+      - type: entity
+        entity: input_text.siuntu_dezute_demo_kodas
+        name: Aktyvus kurjerio kodas
+        icon: mdi:key
+      - type: entities
+        title: Kodo galiojimas
+        show_header_toggle: false
+        entities:
+          - entity: binary_sensor.siuntu_dezute_demo_kodas_aktyvus
+            name: Kodas aktyvus
+          - entity: sensor.siuntu_dezute_demo_kodo_liko
+            name: Likęs laikas
+      - type: entities
+        title: Dėžutės būsena
+        show_header_toggle: false
+        entities:
+          - entity: binary_sensor.siuntu_dezute_demo_dureles
+            name: Durelės
+          - entity: binary_sensor.siuntu_dezute_demo_uzrakinta
+            name: Užrakinta
+          - entity: binary_sensor.siuntu_dezute_demo_siunta_dezuteje
+            name: Siunta dėžutėje
+          - entity: sensor.siuntu_dezute_demo_dezutes_turinys
+            name: Dėžutės turinys
+      - type: entities
+        title: Simuliacijos valdymas
+        entities:
+          - entity: switch.siuntu_dezute_demo_imituoti_dureles
+            name: Atidaryti dureles
+          - entity: switch.siuntu_dezute_demo_imituoti_siunta
+            name: Siunta aptikta
+      - type: entity
+        entity: counter.siuntu_dezute_demo_klaidos
+        name: Neteisingi bandymai
+        icon: mdi:counter
+      - type: markdown
+        content: >-
+          Paspausk „Sugeneruoti kodą kurjeriui“. Kodas bus rodomas šiame
+          skydelyje ir Home Assistant pranešimuose. Jis galioja 5 minutes.
+          Durelių ir siuntos jungikliai tik imituoja jutiklius.

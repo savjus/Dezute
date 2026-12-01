@@ -1,0 +1,49 @@
+services:
+  mqtt:
+    image: eclipse-mosquitto:2
+    container_name: dezute-demo-mqtt
+    restart: unless-stopped
+    ports:
+      - "1884:1883"
+      - "9002:9001"
+    volumes:
+      - ./mosquitto/config:/mosquitto/config:ro
+      - ./mosquitto/data:/mosquitto/data
+      - ./mosquitto/log:/mosquitto/log
+    networks:
+      - smarthome
+
+  homeassistant:
+    image: ghcr.io/home-assistant/home-assistant:stable
+    container_name: dezute-demo-homeassistant
+    restart: unless-stopped
+    depends_on:
+      - mqtt
+    ports:
+      - "8124:8123"
+    environment:
+      TZ: ${TZ:-Europe/Vilnius}
+    volumes:
+      - ./homeassistant:/config
+      - /etc/localtime:/etc/localtime:ro
+    networks:
+      - smarthome
+
+  esphome:
+    image: ghcr.io/esphome/esphome:stable
+    container_name: dezute-demo-esphome
+    restart: unless-stopped
+    ports:
+      - "6053:6052"
+      - "6124:6123"
+    environment:
+      TZ: ${TZ:-Europe/Vilnius}
+    volumes:
+      - ./esphome:/config
+      - /etc/localtime:/etc/localtime:ro
+    networks:
+      - smarthome
+
+networks:
+  smarthome:
+    name: dezute-demo
