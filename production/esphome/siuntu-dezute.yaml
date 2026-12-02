@@ -2,8 +2,8 @@
 #  Išmanioji siuntų dėžutė – M5Stack Basic (ESPHome)
 #
 #  Kontaktai (pagal sujungimų maketą):
-#    Klaviatūra  eilutės R1–R4: G16, G17, G2, G1
-#                stulpeliai C1–C3: G5, G22, G21; C4 (A–D, tik žurnalas): G19
+#    Klaviatūra  eilutės R1–R4: G1, G2, G17, G16
+#                stulpeliai C1–C3: G21, G5, G19; C4 (A–D, tik žurnalas): G22
 #    Servo FS90R (užraktas)        signalas G26
 #    Užrakto galinis jungiklis     G25  (paspaustas = HIGH = užrakinta)
 #    Durelių mikrojungiklis        G36  (paspaustas = HIGH = uždarytos)
@@ -18,8 +18,8 @@ substitutions:
   # FS90R sukimosi kryptys. Jei servo sukasi ne į tą pusę – sukeisk ženklus.
   uzrakinimo_kryptis: "-1.0"
   atrakinimo_kryptis: "1.0"
-  # Kiek laiko suktis atrakinant (parenkama išbandžius)
-  atrakinimo_laikas: 300ms
+  # Kiek laiko suktis, kad servo pasuktų 180° (užrakinant ir atrakinant; parenkama išbandžius)
+  pasukimo_laikas: 300ms
   # Kiek laiko kurjeris turi atidaryti dureles po atrakinimo
   atidarymo_laikas: 30s
 
@@ -139,82 +139,17 @@ switch:
       - lambda: "id(ekrano_testas) = false;"
       - component.update: ekranas
 
-  # Continuous-rotation servo: runs until switched off (auto-off after 10 s)
+lock:
   - platform: template
-    id: testas_servo_atrakinimo
-    name: "Testas: servo atrakinimo kryptimi"
-    icon: mdi:rotate-right
-    optimistic: true
-    restore_mode: ALWAYS_OFF
-    turn_on_action:
-      - switch.turn_off: testas_servo_uzrakinimo
-      - servo.write:
-          id: uzrakto_servo
-          level: ${atrakinimo_kryptis}
-      - script.execute: servo_testo_laikmatis
-    turn_off_action:
-      - if:
-          condition:
-            switch.is_off: testas_servo_uzrakinimo
-          then:
-            - servo.write:
-                id: uzrakto_servo
-                level: 0.0
-            - servo.detach: uzrakto_servo
-
-  - platform: template
-    id: testas_servo_uzrakinimo
-    name: "Testas: servo užrakinimo kryptimi"
-    icon: mdi:rotate-left
-    optimistic: true
-    restore_mode: ALWAYS_OFF
-    turn_on_action:
-      - switch.turn_off: testas_servo_atrakinimo
-      - servo.write:
-          id: uzrakto_servo
-          level: ${uzrakinimo_kryptis}
-      - script.execute: servo_testo_laikmatis
-    turn_off_action:
-      - if:
-          condition:
-            switch.is_off: testas_servo_atrakinimo
-          then:
-            - servo.write:
-                id: uzrakto_servo
-                level: 0.0
-            - servo.detach: uzrakto_servo
-
-button:
-  - platform: template
-    name: "Testas: servo stop"
-    icon: mdi:stop
-    on_press:
-      - switch.turn_off: testas_servo_atrakinimo
-      - switch.turn_off: testas_servo_uzrakinimo
-      - servo.write:
-          id: uzrakto_servo
-          level: 0.0
-      - servo.detach: uzrakto_servo
-
-  - platform: template
-    name: "Testas: servo atrakinimo impulsas"
-    icon: mdi:lock-open-variant
-    on_press:
-      - servo.write:
-          id: uzrakto_servo
-          level: ${atrakinimo_kryptis}
-      - delay: ${atrakinimo_laikas}
-      - servo.write:
-          id: uzrakto_servo
-          level: 0.0
-      - servo.detach: uzrakto_servo
-
-  # Runs the real lock routine: turns until the limit switch closes (max 3 s)
-  - platform: template
-    name: "Testas: užrakinti iki jungiklio"
+    id: uzraktas
+    name: Užraktas
     icon: mdi:lock
-    on_press:
+    lambda: |-
+      return id(uzrakto_galine_padetis).state ? lock::LOCK_STATE_LOCKED : lock::LOCK_STATE_UNLOCKED;
+    lock_action:
       - script.execute: uzrakinti
+    unlock_action:
+      - script.execute: servo_atrakinti
 
 font:
   - file: "gfonts://Roboto"
@@ -281,22 +216,21 @@ display:
 matrix_keypad:
   id: klaviatura
   rows:
-    - pin: GPIO16
-    - pin: GPIO17
+    - pin: GPIO1
     - pin:
         number: GPIO2
         ignore_strapping_warning: true
-    - pin: GPIO1
+    - pin: GPIO17
+    - pin: GPIO16
   columns:
+    - pin: GPIO21
     - pin:
         number: GPIO5
         ignore_strapping_warning: true
-    - pin: GPIO22
-    - pin: GPIO21
-    # C4 column (A B C D keys): only logged, used nowhere else
+    # C3 (G19) is the 3-6-9-# column; C4 (G22) is the A-D column, logged only
     - pin: GPIO19
-  # Keys 1-12 keep the hand-tuned order; the 4th column (A-D) is logged only
-  keys: "#*0D957C684B231A"
+    - pin: GPIO22
+  keys: "123A456B789C*0#D"
   on_key:
     - if:
         condition:
@@ -369,7 +303,7 @@ key_collector:
                   - component.update: ekranas
 
 # ---------------------------------------------------------------------
-#  Užraktas – servo FS90R (360°, nuolatinio sukimosi)
+#  Užraktas – servo FS90R (360°, nuolatinio sukimosi; 180° pasukimas pagal laiką)
 #  level: -1 ir 1 – sukasi į priešingas puses, 0 – stovi
 # ---------------------------------------------------------------------
 output:
@@ -393,12 +327,13 @@ script:
           then:
             - switch.turn_off: testas_ekranas
 
-  - id: servo_testo_laikmatis
-    mode: restart
+  - id: servo_atrakinti
+    mode: single
     then:
-      - delay: 10s
-      - switch.turn_off: testas_servo_atrakinimo
-      - switch.turn_off: testas_servo_uzrakinimo
+      - servo.write:
+          id: uzrakto_servo
+          level: ${atrakinimo_kryptis}
+      - delay: ${pasukimo_laikas}
       - servo.write:
           id: uzrakto_servo
           level: 0.0
@@ -414,10 +349,7 @@ script:
             - servo.write:
                 id: uzrakto_servo
                 level: ${uzrakinimo_kryptis}
-            - wait_until:
-                condition:
-                  binary_sensor.is_on: uzrakto_galine_padetis
-                timeout: 3s
+            - delay: ${pasukimo_laikas}
       - servo.write:
           id: uzrakto_servo
           level: 0.0
@@ -428,7 +360,7 @@ script:
           then:
             - logger.log:
                 level: WARN
-                format: "Užraktas nepasiekė galinės padėties per 3 s"
+                format: "Užraktas nepasiekė galinės padėties po pasukimo"
 
   - id: atrakinti
     mode: single
@@ -438,14 +370,8 @@ script:
           id(ivestas) = "";
           id(pranesimas) = "Atrakinta. Atidarykite";
       - component.update: ekranas
-      - servo.write:
-          id: uzrakto_servo
-          level: ${atrakinimo_kryptis}
-      - delay: ${atrakinimo_laikas}
-      - servo.write:
-          id: uzrakto_servo
-          level: 0.0
-      - servo.detach: uzrakto_servo
+      - script.execute: servo_atrakinti
+      - script.wait: servo_atrakinti
       - wait_until:
           condition:
             binary_sensor.is_on: dureles
