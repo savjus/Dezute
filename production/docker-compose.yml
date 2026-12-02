@@ -1,7 +1,6 @@
 services:
   mqtt:
     image: eclipse-mosquitto:2
-    container_name: mqtt
     restart: unless-stopped
     ports:
       - "1883:1883"
@@ -15,7 +14,6 @@ services:
 
   homeassistant:
     image: ghcr.io/home-assistant/home-assistant:stable
-    container_name: homeassistant
     restart: unless-stopped
     depends_on:
       - mqtt
@@ -31,7 +29,6 @@ services:
 
   esphome:
     image: ghcr.io/esphome/esphome:stable
-    container_name: esphome
     restart: unless-stopped
     ports:
       - "6052:6052"
@@ -46,4 +43,3 @@ services:
 
 networks:
   smarthome:
-    name: smarthome

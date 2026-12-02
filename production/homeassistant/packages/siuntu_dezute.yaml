@@ -110,15 +110,16 @@ automation:
           galioja_iki: "{{ state_attr('input_datetime.siuntu_dezute_kodas_galioja_iki', 'timestamp') | float(0) }}"
           blokuota_iki: "{{ state_attr('input_datetime.siuntu_dezute_blokuota_iki', 'timestamp') | float(0) }}"
       - choose:
+          # RATE LIMIT DISABLED FOR TESTING (uncomment to re-enable)
           # 1. Klaviatūra laikinai užblokuota po kelių neteisingų bandymų
-          - conditions: "{{ dabar < blokuota_iki }}"
-            sequence:
-              - action: esphome.siuntu_dezute_rodyti_pranesima
-                data:
-                  tekstas: "Užblokuota iki {{ blokuota_iki | timestamp_custom('%H:%M') }}"
+          # - conditions: "{{ dabar < blokuota_iki }}"
+          #   sequence:
+          #     - action: esphome.siuntu_dezute_rodyti_pranesima
+          #       data:
+          #         tekstas: "Užblokuota iki {{ blokuota_iki | timestamp_custom('%H:%M') }}"
 
           # 2. Kodas teisingas ir dar galioja
-          - conditions: "{{ kodas | length == 6 and ivestas == kodas and dabar < galioja_iki }}"
+          - conditions: "{{ kodas | string | length == 6 and ivestas | string == kodas | string and dabar < galioja_iki }}"
             sequence:
               # kodas vienkartinis – iškart ištrinamas
               - action: input_text.set_value
@@ -135,7 +136,7 @@ automation:
               - action: esphome.siuntu_dezute_atrakinti
 
           # 3. Kodas teisingas, bet baigėsi 5 min.
-          - conditions: "{{ kodas | length == 6 and ivestas == kodas }}"
+          - conditions: "{{ kodas | string | length == 6 and ivestas | string == kodas | string }}"
             sequence:
               - action: input_text.set_value
                 target:
@@ -154,40 +155,44 @@ automation:
           - action: counter.increment
             target:
               entity_id: counter.siuntu_dezute_klaidos
-          - if:
-              - condition: numeric_state
-                entity_id: counter.siuntu_dezute_klaidos
-                above: 2
-            then:
-              # po 3 klaidų – 5 min. blokuota, kodas panaikinamas
-              - action: input_datetime.set_datetime
-                target:
-                  entity_id: input_datetime.siuntu_dezute_blokuota_iki
-                data:
-                  timestamp: "{{ as_timestamp(now()) + 300 }}"
-              - action: input_text.set_value
-                target:
-                  entity_id: input_text.siuntu_dezute_kodas
-                data:
-                  value: ""
-              - action: counter.reset
-                target:
-                  entity_id: counter.siuntu_dezute_klaidos
-              - action: persistent_notification.dismiss
-                data:
-                  notification_id: siuntu_dezute_kodas
-              - action: esphome.siuntu_dezute_rodyti_pranesima
-                data:
-                  tekstas: "Per daug bandymų"
-              - action: persistent_notification.create
-                data:
-                  notification_id: siuntu_dezute_saugumas
-                  title: Siuntų dėžutė
-                  message: "3 kartus įvestas neteisingas kodas. Klaviatūra užblokuota 5 min."
-            else:
-              - action: esphome.siuntu_dezute_rodyti_pranesima
-                data:
-                  tekstas: "Neteisingas kodas"
+          - action: esphome.siuntu_dezute_rodyti_pranesima
+            data:
+              tekstas: "Neteisingas kodas"
+          # RATE LIMIT DISABLED FOR TESTING (uncomment to re-enable 3 failures -> 5 min block)
+          # - if:
+          #     - condition: numeric_state
+          #       entity_id: counter.siuntu_dezute_klaidos
+          #       above: 2
+          #   then:
+          #     # po 3 klaidų – 5 min. blokuota, kodas panaikinamas
+          #     - action: input_datetime.set_datetime
+          #       target:
+          #         entity_id: input_datetime.siuntu_dezute_blokuota_iki
+          #       data:
+          #         timestamp: "{{ as_timestamp(now()) + 300 }}"
+          #     - action: input_text.set_value
+          #       target:
+          #         entity_id: input_text.siuntu_dezute_kodas
+          #       data:
+          #         value: ""
+          #     - action: counter.reset
+          #       target:
+          #         entity_id: counter.siuntu_dezute_klaidos
+          #     - action: persistent_notification.dismiss
+          #       data:
+          #         notification_id: siuntu_dezute_kodas
+          #     - action: esphome.siuntu_dezute_rodyti_pranesima
+          #       data:
+          #         tekstas: "Per daug bandymų"
+          #     - action: persistent_notification.create
+          #       data:
+          #         notification_id: siuntu_dezute_saugumas
+          #         title: Siuntų dėžutė
+          #         message: "3 kartus įvestas neteisingas kodas. Klaviatūra užblokuota 5 min."
+          #   else:
+          #     - action: esphome.siuntu_dezute_rodyti_pranesima
+          #       data:
+          #         tekstas: "Neteisingas kodas"
 
   # -------------------------------------------------------------------
   #  Kodas ištrinamas, kai baigiasi jo galiojimas

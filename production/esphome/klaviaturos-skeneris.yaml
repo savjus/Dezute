@@ -1,0 +1,220 @@
+# =====================================================================
+#  Klaviatūros skeneris – automatiškai nustato, kuris laidas kuriam klavišui
+#  priklauso. Nieko nereikia spėlioti: ekrane parodoma, kurį klavišą spausti,
+#  o gale – paruošti rows / columns, kuriuos reikia įklijuoti į siuntu-dezute.yaml.
+#
+#  Laidai (iš kairės į dešinę): K1-G22, K2-G5, K3-G21, K5-G1, K6-G2, K7-G17, K8-G16
+#  (jei pakeisi laidus – pakeisk `pins` ir `names` sąrašus žemiau).
+#
+#  Mygtukai: A (kairysis) – praleisti klavišą, C (dešinysis) – pradėti iš naujo.
+#  Žurnalas: `esphome logs klaviaturos-skeneris.yaml` (USB žurnalas išjungtas,
+#  nes G1 = UART TX naudojamas klaviatūrai).
+# =====================================================================
+esphome:
+  name: siuntu-dezute
+  friendly_name: Siuntų dėžutė
+
+esp32:
+  board: m5stack-core-esp32
+  framework:
+    type: arduino
+
+logger:
+  baud_rate: 0
+
+api:
+  encryption:
+    key: !secret api_encryption_key
+
+ota:
+  - platform: esphome
+    password: sadhsabdasbdkasdnmasdbmasnb
+
+wifi:
+  ssid: !secret wifi_ssid
+  password: !secret wifi_password
+
+globals:
+  - id: ekrano_tekstas
+    type: std::string
+    initial_value: '"Starting..."'
+  - id: praleisti
+    type: bool
+    initial_value: "false"
+  - id: perkrauti
+    type: bool
+    initial_value: "false"
+
+binary_sensor:
+  - platform: gpio
+    pin:
+      number: GPIO39
+      inverted: true
+    on_press:
+      - lambda: "id(praleisti) = true;"
+  - platform: gpio
+    pin:
+      number: GPIO37
+      inverted: true
+    on_press:
+      - lambda: "id(perkrauti) = true;"
+
+spi:
+  clk_pin: GPIO18
+  mosi_pin: GPIO23
+
+switch:
+  - platform: gpio
+    pin: GPIO32
+    id: ekrano_apsvietimas
+    restore_mode: ALWAYS_ON
+
+font:
+  - file: "gfonts://Roboto"
+    id: f_mazas
+    size: 16
+    glyphs: " !#%()*+,-./0123456789:=?[]ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz"
+  - file: "gfonts://Roboto@500"
+    id: f_vidutinis
+    size: 26
+    glyphs: " !#%()*+,-./0123456789:=?[]ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz"
+
+display:
+  - platform: mipi_spi
+    id: ekranas
+    model: M5CORE
+    cs_pin: GPIO14
+    dc_pin: GPIO27
+    reset_pin: GPIO33
+    invert_colors: true
+    update_interval: 200ms
+    lambda: |-
+      it.fill(Color(0, 0, 0));
+      std::string s = id(ekrano_tekstas);
+      int y = 6;
+      size_t start = 0;
+      bool pirma = true;
+      while (start <= s.size()) {
+        size_t end = s.find('\n', start);
+        if (end == std::string::npos) end = s.size();
+        std::string eilute = s.substr(start, end - start);
+        if (pirma) {
+          it.print(8, y, id(f_vidutinis), Color(255, 220, 0), TextAlign::TOP_LEFT, eilute.c_str());
+          y += 36;
+          pirma = false;
+        } else {
+          it.print(8, y, id(f_mazas), Color(255, 255, 255), TextAlign::TOP_LEFT, eilute.c_str());
+          y += 21;
+        }
+        start = end + 1;
+      }
+
+interval:
+  - interval: 20ms
+    then:
+      - lambda: |-
+          static const int pins[] = {22, 5, 21, 1, 2, 17, 16};
+          const int n = 7;
+          static const char keys[] = "123456789*0#";
+          const int nk = 12;
+          static int pa[12], pb[12];          // pin indices of each key, -1 = skipped
+          static int step = 0, stable = 0, idle = 0, lasta = -1, lastb = -1;
+          static bool wait_release = false, solved = false, started = false;
+          static std::string msg = "", last = "-";
+
+          if (!started || id(perkrauti)) {
+            started = true;
+            id(perkrauti) = false;
+            id(praleisti) = false;
+            step = 0; stable = 0; idle = 0; wait_release = false; solved = false;
+            msg = ""; last = "-";
+            for (int i = 0; i < nk; i++) pa[i] = pb[i] = -1;
+          }
+
+          // Find every connected pin pair (a pressed key connects exactly one pair)
+          int cnt = 0, ca = -1, cb = -1;
+          for (int i = 0; i < n; i++) {
+            for (int k = 0; k < n; k++) pinMode(pins[k], INPUT_PULLUP);
+            pinMode(pins[i], OUTPUT);
+            digitalWrite(pins[i], LOW);
+            delayMicroseconds(50);
+            for (int j = i + 1; j < n; j++) {
+              if (digitalRead(pins[j]) == LOW) { cnt++; ca = i; cb = j; }
+            }
+          }
+          for (int k = 0; k < n; k++) pinMode(pins[k], INPUT_PULLUP);
+
+          if (step < nk) {
+            if (id(praleisti) && !wait_release) {
+              id(praleisti) = false;
+              msg = std::string("Skipped ") + keys[step];
+              step++;
+            } else if (wait_release) {
+              id(praleisti) = false;
+              if (cnt == 0) { if (++idle >= 5) { wait_release = false; idle = 0; } }
+              else idle = 0;
+            } else if (cnt == 1) {
+              if (ca == lasta && cb == lastb) stable++; else { stable = 1; lasta = ca; lastb = cb; }
+              if (stable >= 3) {
+                int dup = -1;
+                for (int i = 0; i < step; i++) if (pa[i] == ca && pb[i] == cb) dup = i;
+                last = "G" + std::to_string(pins[ca]) + " + G" + std::to_string(pins[cb]);
+                if (dup >= 0) {
+                  msg = std::string("Same wires as key ") + keys[dup] + "! Press " + keys[step];
+                } else {
+                  pa[step] = ca; pb[step] = cb;
+                  msg = std::string("Key ") + keys[step] + " = " + last;
+                  ESP_LOGI("skeneris", "Key %c = G%d + G%d", keys[step], pins[ca], pins[cb]);
+                  step++;
+                }
+                wait_release = true; stable = 0; idle = 0;
+              }
+            } else {
+              stable = 0;
+              if (cnt > 1) msg = "Several contacts - press ONE key only";
+            }
+          }
+
+          if (step < nk) {
+            id(ekrano_tekstas) = std::string("Press key: ") + keys[step] + "\nStep " + std::to_string(step + 1) + " / 12\nLast contact: " + last + "\n" + msg + "\n\n[A] skip key    [C] restart";
+          } else {
+            // Row pin = the wire shared by every key of that row; column pin likewise
+            static int rowpin[4], colpin[3];
+            static std::string text;
+            if (!solved) {
+              solved = true;
+              for (int r = 0; r < 4; r++) {
+                int cntp[7] = {0}, have = 0;
+                for (int c = 0; c < 3; c++) { int k = r * 3 + c; if (pa[k] >= 0) { cntp[pa[k]]++; cntp[pb[k]]++; have++; } }
+                rowpin[r] = -1;
+                for (int p = 0; p < n; p++) if (have >= 2 && cntp[p] == have) rowpin[r] = p;
+              }
+              for (int c = 0; c < 3; c++) {
+                int cntp[7] = {0}, have = 0;
+                for (int r = 0; r < 4; r++) { int k = r * 3 + c; if (pa[k] >= 0) { cntp[pa[k]]++; cntp[pb[k]]++; have++; } }
+                colpin[c] = -1;
+                for (int p = 0; p < n; p++) if (have >= 2 && cntp[p] == have) colpin[c] = p;
+              }
+              std::string bad = "";
+              for (int k = 0; k < nk; k++) {
+                if (pa[k] < 0) { bad += std::string(1, keys[k]) + "(none) "; continue; }
+                int rp = rowpin[k / 3], cp = colpin[k % 3];
+                bool ok = rp >= 0 && cp >= 0 && ((pa[k] == rp && pb[k] == cp) || (pa[k] == cp && pb[k] == rp));
+                if (!ok) bad += std::string(1, keys[k]) + " ";
+              }
+              std::string rows = "rows:", cols = "columns:";
+              for (int r = 0; r < 4; r++) rows += rowpin[r] >= 0 ? " GPIO" + std::to_string(pins[rowpin[r]]) : " ?";
+              for (int c = 0; c < 3; c++) cols += colpin[c] >= 0 ? " GPIO" + std::to_string(pins[colpin[c]]) : " ?";
+              text = std::string(bad.empty() ? "DONE - all keys OK" : "DONE - PROBLEMS") + "\n" + rows + "\n" + cols;
+              if (!bad.empty()) text += "\nCheck: " + bad;
+              text += "\nkeys: 123456789*0#\n";
+              for (int k = 0; k < nk; k++) {
+                text += std::string(1, keys[k]) + "=";
+                text += pa[k] >= 0 ? std::to_string(pins[pa[k]]) + "/" + std::to_string(pins[pb[k]]) : "-";
+                text += (k % 4 == 3) ? "\n" : "  ";
+              }
+              text += "[C] restart";
+              ESP_LOGI("skeneris", "RESULT: %s", text.c_str());
+            }
+            id(ekrano_tekstas) = text;
+          }

@@ -81,7 +81,7 @@ api:
 
 ota:
   - platform: esphome
-    password: !secret ota_password
+    encryption: {}
 
 wifi:
   ssid: !secret wifi_ssid
@@ -129,9 +129,9 @@ font:
     glyphs: "0123456789"
 
 display:
-  - platform: ili9xxx
+  - platform: mipi_spi
     id: ekranas
-    model: M5STACK
+    model: M5CORE
     cs_pin: GPIO14
     dc_pin: GPIO27
     reset_pin: GPIO33

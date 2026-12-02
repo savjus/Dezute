@@ -45,3 +45,47 @@ views:
         content: >-
           Paspausk „Sugeneruoti kodą kurjeriui“. Kodas bus rodomas šiame
           skydelyje ir Home Assistant pranešimuose. Jis galioja 5 minutes.
+  - title: Testavimas
+    path: testing
+    icon: mdi:wrench
+    cards:
+      - type: entities
+        title: Ekranas
+        show_header_toggle: false
+        entities:
+          - entity: switch.siuntu_dezute_ekrano_apsvietimas
+            name: Apšvietimas (įjungti / išjungti)
+          - entity: switch.siuntu_dezute_testas_ekranas_ir_jutikliai
+            name: Testo vaizdas ekrane (spalvos, jutikliai, klavišas)
+      - type: entities
+        title: Servo (užrakto variklis)
+        show_header_toggle: false
+        entities:
+          - entity: switch.siuntu_dezute_testas_servo_atrakinimo_kryptimi
+            name: Sukti atrakinimo kryptimi (išsijungia po 10 s)
+          - entity: switch.siuntu_dezute_testas_servo_uzrakinimo_kryptimi
+            name: Sukti užrakinimo kryptimi (išsijungia po 10 s)
+          - entity: button.siuntu_dezute_testas_servo_stop
+            name: Stop
+          - entity: button.siuntu_dezute_testas_servo_atrakinimo_impulsas
+            name: Atrakinimo impulsas
+          - entity: button.siuntu_dezute_testas_uzrakinti_iki_jungiklio
+            name: Užrakinti iki galinio jungiklio
+      - type: entities
+        title: Jutikliai
+        show_header_toggle: false
+        entities:
+          - entity: binary_sensor.siuntu_dezute_dureles
+            name: Durelių jungiklis
+          - entity: binary_sensor.siuntu_dezute_uzrakinta
+            name: Užrakto galinis jungiklis
+          - entity: binary_sensor.siuntu_dezute_siunta_dezuteje
+            name: KY-032 (siunta)
+      - type: entities
+        title: Klaviatūra
+        show_header_toggle: false
+        entities:
+          - entity: sensor.siuntu_dezute_paskutinis_klavisas
+            name: Paskutinis klavišas
+          - entity: sensor.siuntu_dezute_klavisu_paspaudimai
+            name: Paspaudimų skaičius
