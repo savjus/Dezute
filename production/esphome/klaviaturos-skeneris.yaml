@@ -3,8 +3,9 @@
 #  priklauso. Nieko nereikia spėlioti: ekrane parodoma, kurį klavišą spausti,
 #  o gale – paruošti rows / columns, kuriuos reikia įklijuoti į siuntu-dezute.yaml.
 #
-#  Laidai (iš kairės į dešinę): K1-G22, K2-G5, K3-G21, K5-G1, K6-G2, K7-G17, K8-G16
-#  (jei pakeisi laidus – pakeisk `pins` ir `names` sąrašus žemiau).
+#  Prijunk VISUS 8 klaviatūros kaiščius prie 8 skirtingų kontaktų:
+#  G22, G5, G21, G1, G2, G17, G16, G19 (kokia tvarka – nesvarbu).
+#  Skeneris pats nustato, kurie 4 yra eilutės ir kurie 4 – stulpeliai.
 #
 #  Mygtukai: A (kairysis) – praleisti klavišą, C (dešinysis) – pradėti iš naujo.
 #  Žurnalas: `esphome logs klaviaturos-skeneris.yaml` (USB žurnalas išjungtas,
@@ -47,12 +48,14 @@ globals:
 
 binary_sensor:
   - platform: gpio
+    id: mygtukas_a
     pin:
       number: GPIO39
       inverted: true
     on_press:
       - lambda: "id(praleisti) = true;"
   - platform: gpio
+    id: mygtukas_c
     pin:
       number: GPIO37
       inverted: true
@@ -113,11 +116,11 @@ interval:
   - interval: 20ms
     then:
       - lambda: |-
-          static const int pins[] = {22, 5, 21, 1, 2, 17, 16};
-          const int n = 7;
-          static const char keys[] = "123456789*0#";
-          const int nk = 12;
-          static int pa[12], pb[12];          // pin indices of each key, -1 = skipped
+          static const int pins[] = {22, 5, 21, 1, 2, 17, 16, 19};
+          const int n = 8;
+          static const char keys[] = "123A456B789C*0#D";
+          const int nk = 16;
+          static int pa[16], pb[16];          // pin indices of each key, -1 = skipped
           static int step = 0, stable = 0, idle = 0, lasta = -1, lastb = -1;
           static bool wait_release = false, solved = false, started = false;
           static std::string msg = "", last = "-";
@@ -176,38 +179,38 @@ interval:
           }
 
           if (step < nk) {
-            id(ekrano_tekstas) = std::string("Press key: ") + keys[step] + "\nStep " + std::to_string(step + 1) + " / 12\nLast contact: " + last + "\n" + msg + "\n\n[A] skip key    [C] restart";
+            id(ekrano_tekstas) = std::string("Press key: ") + keys[step] + "\nStep " + std::to_string(step + 1) + " / 16\nLast contact: " + last + "\n" + msg + "\n\n[A] skip key    [C] restart";
           } else {
             // Row pin = the wire shared by every key of that row; column pin likewise
-            static int rowpin[4], colpin[3];
+            static int rowpin[4], colpin[4];
             static std::string text;
             if (!solved) {
               solved = true;
               for (int r = 0; r < 4; r++) {
-                int cntp[7] = {0}, have = 0;
-                for (int c = 0; c < 3; c++) { int k = r * 3 + c; if (pa[k] >= 0) { cntp[pa[k]]++; cntp[pb[k]]++; have++; } }
+                int cntp[8] = {0}, have = 0;
+                for (int c = 0; c < 4; c++) { int k = r * 4 + c; if (pa[k] >= 0) { cntp[pa[k]]++; cntp[pb[k]]++; have++; } }
                 rowpin[r] = -1;
                 for (int p = 0; p < n; p++) if (have >= 2 && cntp[p] == have) rowpin[r] = p;
               }
-              for (int c = 0; c < 3; c++) {
-                int cntp[7] = {0}, have = 0;
-                for (int r = 0; r < 4; r++) { int k = r * 3 + c; if (pa[k] >= 0) { cntp[pa[k]]++; cntp[pb[k]]++; have++; } }
+              for (int c = 0; c < 4; c++) {
+                int cntp[8] = {0}, have = 0;
+                for (int r = 0; r < 4; r++) { int k = r * 4 + c; if (pa[k] >= 0) { cntp[pa[k]]++; cntp[pb[k]]++; have++; } }
                 colpin[c] = -1;
                 for (int p = 0; p < n; p++) if (have >= 2 && cntp[p] == have) colpin[c] = p;
               }
               std::string bad = "";
               for (int k = 0; k < nk; k++) {
                 if (pa[k] < 0) { bad += std::string(1, keys[k]) + "(none) "; continue; }
-                int rp = rowpin[k / 3], cp = colpin[k % 3];
+                int rp = rowpin[k / 4], cp = colpin[k % 4];
                 bool ok = rp >= 0 && cp >= 0 && ((pa[k] == rp && pb[k] == cp) || (pa[k] == cp && pb[k] == rp));
                 if (!ok) bad += std::string(1, keys[k]) + " ";
               }
               std::string rows = "rows:", cols = "columns:";
               for (int r = 0; r < 4; r++) rows += rowpin[r] >= 0 ? " GPIO" + std::to_string(pins[rowpin[r]]) : " ?";
-              for (int c = 0; c < 3; c++) cols += colpin[c] >= 0 ? " GPIO" + std::to_string(pins[colpin[c]]) : " ?";
+              for (int c = 0; c < 4; c++) cols += colpin[c] >= 0 ? " GPIO" + std::to_string(pins[colpin[c]]) : " ?";
               text = std::string(bad.empty() ? "DONE - all keys OK" : "DONE - PROBLEMS") + "\n" + rows + "\n" + cols;
               if (!bad.empty()) text += "\nCheck: " + bad;
-              text += "\nkeys: 123456789*0#\n";
+              text += "\nkeys: 123A456B789C*0#D\n";
               for (int k = 0; k < nk; k++) {
                 text += std::string(1, keys[k]) + "=";
                 text += pa[k] >= 0 ? std::to_string(pins[pa[k]]) + "/" + std::to_string(pins[pb[k]]) : "-";
