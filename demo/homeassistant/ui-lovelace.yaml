@@ -35,8 +35,6 @@ views:
             name: Užrakinta
           - entity: binary_sensor.siuntu_dezute_demo_siunta_dezuteje
             name: Siunta dėžutėje
-          - entity: sensor.siuntu_dezute_demo_dezutes_turinys
-            name: Dėžutės turinys
       - type: entities
         title: Simuliacijos valdymas
         entities:
@@ -48,8 +46,3 @@ views:
         entity: counter.siuntu_dezute_demo_klaidos
         name: Neteisingi bandymai
         icon: mdi:counter
-      - type: markdown
-        content: >-
-          Paspausk „Sugeneruoti kodą kurjeriui“. Kodas bus rodomas šiame
-          skydelyje ir Home Assistant pranešimuose. Jis galioja 5 minutes.
-          Durelių ir siuntos jungikliai tik imituoja jutiklius.

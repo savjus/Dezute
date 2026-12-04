@@ -225,12 +225,7 @@ automation:
         data:
           notification_id: siuntu_dezute_pristatymas
           title: Siuntų dėžutė
-          message: >-
-            {% if trigger.event.data.turinys == 'Pilna' %}
-            Siunta pristatyta – dėžutė pilna.
-            {% else %}
-            Durelės buvo atidarytos, bet dėžutė tuščia.
-            {% endif %}
+          message: Durelės uždarytos, siuntų dėžutė užrakinta.
 
   # -------------------------------------------------------------------
   #  Įspėjimas: durelės atidarytos be kodo

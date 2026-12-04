@@ -35,8 +35,6 @@ views:
             name: Užrakinta
           - entity: binary_sensor.siuntu_dezute_siunta_dezuteje
             name: Siunta dėžutėje
-          - entity: sensor.siuntu_dezute_dezutes_turinys
-            name: Dėžutės turinys
       - type: entity
         entity: counter.siuntu_dezute_klaidos
         name: Neteisingi bandymai
@@ -55,8 +53,6 @@ views:
         entities:
           - entity: switch.siuntu_dezute_ekrano_apsvietimas
             name: Apšvietimas (įjungti / išjungti)
-          - entity: switch.siuntu_dezute_testas_ekranas_ir_jutikliai
-            name: Testo vaizdas ekrane (spalvos, jutikliai, klavišas)
       - type: entities
         title: Servo (užrakto variklis)
         show_header_toggle: false

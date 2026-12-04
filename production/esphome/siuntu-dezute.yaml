@@ -85,7 +85,7 @@ captive_portal:
 #    0 – užrakinta, laukiama kodo
 #    1 – atrakinta, laukiama, kol kurjeris atidarys dureles
 #    2 – durelės atidarytos
-#    3 – durelės uždarytos, tikrinamas turinys
+#    3 – durelės uždarytos, užrakinama dėžutė
 # ---------------------------------------------------------------------
 globals:
   - id: busena
@@ -97,10 +97,6 @@ globals:
   - id: pranesimas
     type: std::string
     initial_value: '"Įveskite kodą"'
-  # Test mode: the screen shows a colour pattern and live sensor states
-  - id: ekrano_testas
-    type: bool
-    initial_value: "false"
   - id: paskutinis_klavisas
     type: std::string
     initial_value: '"-"'
@@ -121,23 +117,6 @@ switch:
     id: ekrano_apsvietimas
     name: Ekrano apšvietimas
     restore_mode: ALWAYS_ON
-
-  # -------------------------------------------------------------------
-  #  Testavimas: įrenginius galima įjungti ir išjungti iš Home Assistant
-  # -------------------------------------------------------------------
-  - platform: template
-    id: testas_ekranas
-    name: "Testas: ekranas ir jutikliai"
-    icon: mdi:monitor-eye
-    optimistic: true
-    restore_mode: ALWAYS_OFF
-    turn_on_action:
-      - lambda: "id(ekrano_testas) = true;"
-      - component.update: ekranas
-      - script.execute: ekrano_testo_laikmatis
-    turn_off_action:
-      - lambda: "id(ekrano_testas) = false;"
-      - component.update: ekranas
 
 lock:
   - platform: template
@@ -176,19 +155,6 @@ display:
     invert_colors: true
     update_interval: 1s
     lambda: |-
-      if (id(ekrano_testas)) {
-        it.fill(Color(0, 0, 0));
-        Color juostos[6] = {Color(255, 0, 0), Color(0, 255, 0), Color(0, 0, 255),
-                            Color(255, 255, 255), Color(128, 128, 128), Color(255, 200, 0)};
-        for (int i = 0; i < 6; i++) it.filled_rectangle(i * 53, 0, 54, 34, juostos[i]);
-        it.rectangle(0, 0, 320, 240, Color(255, 255, 255));
-        it.print(160, 44, id(f_mazas), Color(160, 170, 180), TextAlign::TOP_CENTER, "TESTAS: ekranas ir jutikliai");
-        it.printf(14, 78, id(f_vidutinis), Color(255, 255, 255), TextAlign::TOP_LEFT, "Durelės: %s", id(dureles).state ? "atidarytos" : "uždarytos");
-        it.printf(14, 108, id(f_vidutinis), Color(255, 255, 255), TextAlign::TOP_LEFT, "Užraktas: %s", id(uzrakto_galine_padetis).state ? "užrakintas" : "atrakintas");
-        it.printf(14, 138, id(f_vidutinis), Color(255, 255, 255), TextAlign::TOP_LEFT, "Siunta: %s", id(siunta).state ? "yra" : "nėra");
-        it.printf(14, 172, id(f_vidutinis), Color(255, 220, 0), TextAlign::TOP_LEFT, "Klavišas: %s  (%d)", id(paskutinis_klavisas).c_str(), id(klavisu_skaicius));
-        return;
-      }
       Color fonas = Color(0, 0, 0);
       if (id(busena) == 1 || id(busena) == 2) fonas = Color(0, 70, 30);
       it.fill(fonas);
@@ -250,11 +216,6 @@ matrix_keypad:
           - sensor.template.publish:
               id: klavisu_skaicius_s
               state: !lambda "return id(klavisu_skaicius);"
-          - if:
-              condition:
-                lambda: "return id(ekrano_testas);"
-              then:
-                - component.update: ekranas
 
 key_collector:
   - id: kodo_skaitytuvas
@@ -317,16 +278,6 @@ servo:
     output: servo_pwm
 
 script:
-  - id: ekrano_testo_laikmatis
-    mode: restart
-    then:
-      - delay: 120s
-      - if:
-          condition:
-            switch.is_on: testas_ekranas
-          then:
-            - switch.turn_off: testas_ekranas
-
   - id: servo_atrakinti
     mode: single
     then:
@@ -391,7 +342,7 @@ script:
                 id(pranesimas) = "Įveskite kodą";
             - component.update: ekranas
 
-  - id: patikrinti_turini
+  - id: uzbaigti_pristatyma
     mode: single
     then:
       - lambda: |-
@@ -402,16 +353,11 @@ script:
       - script.execute: uzrakinti
       - script.wait: uzrakinti
       - delay: 300ms
-      - text_sensor.template.publish:
-          id: dezutes_turinys
-          state: !lambda 'return id(siunta).state ? "Pilna" : "Tuščia";'
       - homeassistant.event:
           event: esphome.siuntu_dezute_pristatymas
-          data:
-            turinys: !lambda 'return id(siunta).state ? "Pilna" : "Tuščia";'
       - lambda: |-
           id(busena) = 0;
-          id(pranesimas) = id(siunta).state ? "Siunta pristatyta" : "Dėžutė tuščia";
+          id(pranesimas) = "Dėžutė užrakinta";
       - component.update: ekranas
       - delay: 4s
       - lambda: |-
@@ -459,7 +405,7 @@ binary_sensor:
           condition:
             lambda: "return id(busena) == 2;"
           then:
-            - script.execute: patikrinti_turini
+            - script.execute: uzbaigti_pristatyma
 
   # Užrakto galinis jungiklis: ON = skląstis užrakintoje padėtyje (G25 = HIGH)
   - platform: gpio
@@ -484,10 +430,6 @@ binary_sensor:
       - delayed_on_off: 200ms
 
 text_sensor:
-  - platform: template
-    id: dezutes_turinys
-    name: Dėžutės turinys
-
   - platform: template
     id: paskutinis_klavisas_ts
     name: Paskutinis klavišas

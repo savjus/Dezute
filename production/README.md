@@ -92,8 +92,8 @@ Kai M5Stack prisijungs prie Wi-Fi, ESPHome API automatiškai aptiks jį Home Ass
 
 Atnaujinus firmware, Home Assistant skydelyje atsiranda skirtukas **Testavimas**:
 
-- **Ekranas:** apšvietimo jungiklis ir „Testas: ekranas ir jutikliai“ – ekrane rodomos spalvų juostos, durelių, užrakto ir KY-032 būsenos bei paskutinis paspaustas klavišas (išsijungia po 2 min.).
-- **Servo:** „Testas: servo atrakinimo / užrakinimo kryptimi“ įjungia variklį (išsijungia po 10 s), „Stop“ sustabdo, „Atrakinimo impulsas“ ir „Užrakinti iki galinio jungiklio“ tikrina mechanizmą.
+- **Ekranas:** apšvietimą galima įjungti ir išjungti Home Assistant skydelyje.
+- **Servo / užraktas:** `lock.siuntu_dezute_uzraktas` Home Assistant skydelyje paleidžia užrakinimo arba atrakinimo seką ir rodo galinio jungiklio būseną. ESPHome servo yra vidinis komponentas, todėl atskiros servo esybės Home Assistant nėra.
 - **Jutikliai:** durelių jungiklis, užrakto galinis jungiklis ir KY-032 rodo gyvą būseną.
 - **Klaviatūra:** „Paskutinis klavišas“ ir paspaudimų skaičius.
 
