@@ -39,10 +39,6 @@ views:
         entity: counter.siuntu_dezute_klaidos
         name: Neteisingi bandymai
         icon: mdi:counter
-      - type: markdown
-        content: >-
-          Paspausk „Sugeneruoti kodą kurjeriui“. Kodas bus rodomas šiame
-          skydelyje ir Home Assistant pranešimuose. Jis galioja 5 minutes.
   - title: Testavimas
     path: testing
     icon: mdi:wrench
@@ -54,19 +50,11 @@ views:
           - entity: switch.siuntu_dezute_ekrano_apsvietimas
             name: Apšvietimas (įjungti / išjungti)
       - type: entities
-        title: Servo (užrakto variklis)
+        title: Užraktas (servo)
         show_header_toggle: false
         entities:
-          - entity: switch.siuntu_dezute_testas_servo_atrakinimo_kryptimi
-            name: Sukti atrakinimo kryptimi (išsijungia po 10 s)
-          - entity: switch.siuntu_dezute_testas_servo_uzrakinimo_kryptimi
-            name: Sukti užrakinimo kryptimi (išsijungia po 10 s)
-          - entity: button.siuntu_dezute_testas_servo_stop
-            name: Stop
-          - entity: button.siuntu_dezute_testas_servo_atrakinimo_impulsas
-            name: Atrakinimo impulsas
-          - entity: button.siuntu_dezute_testas_uzrakinti_iki_jungiklio
-            name: Užrakinti iki galinio jungiklio
+          - entity: lock.siuntu_dezute_uzraktas
+            name: Užrakinti / atrakinti
       - type: entities
         title: Jutikliai
         show_header_toggle: false
