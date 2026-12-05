@@ -5,7 +5,7 @@ Reikia tik M5Stack Basic su integruotu ekranu ir A/B/C mygtukais, USB duomenų l
 ## Paleidimas
 
 1. Iš `demo` aplanko nukopijuok `secrets.example.yaml` į `esphome/secrets.yaml`. Šablonas laikomas už `esphome/`, kad ESPHome dashboard'as jo nepalaikytų įrenginio konfigūracija. Įrašyk Wi-Fi ir atsarginio prieigos taško slaptažodžius; API raktą sugeneruok `openssl rand -base64 32`. Tas pats API raktas šifruoja ESPHome API ir OTA atnaujinimus. Nenaudok pavyzdinių reikšmių.
-2. Tame pačiame aplanke paleisk `docker compose up -d`. Home Assistant pasiekiamas `http://localhost:8124`, ESPHome Device Builder – `http://localhost:6053`. MQTT ir WebSocket prievadai yra 1884 ir 9002; brokeris skirtas tik patikimam vietiniam tinklui. `TZ` galima nustatyti `.env` faile.
+2. Tame pačiame aplanke paleisk `docker compose up -d`. Home Assistant pasiekiamas `http://localhost:8124`, ESPHome Device Builder – `http://localhost:6053`. `TZ` galima nustatyti `.env` faile.
 3. ESPHome atidaryk `siuntu-dezute-demo.yaml` ir pasirink **Install → Plug into this computer**. Pirmą kartą prijunk M5Stack USB duomenų laidu ir pasirink jo prievadą.
 4. Home Assistant užbaik pradinę sąranką, pridėk ESPHome įrenginį ir jo integracijoje įjunk leidimą vykdyti Home Assistant veiksmus. Jei automatinis aptikimas neveikia (ypač naudojant Docker bridge tinklą), pridėk ESPHome integraciją rankiniu būdu, įvesdamas M5Stack IP adresą ir API raktą. ESPHome ir Home Assistant turi pasiekti įrenginį vietiniame tinkle.
 

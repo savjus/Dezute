@@ -19,9 +19,5 @@
 **/homeassistant/secrets.yaml
 **/homeassistant/secrets.yml
 
-# Mosquitto runtime data and logs
-**/mosquitto/data/*
-**/mosquitto/log/*
-
 # Local OS files
 .DS_Store

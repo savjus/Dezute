@@ -109,7 +109,7 @@ void generateOneTimeCode() {
                  " (galioja " + String(CODE_TTL_MS / 60000UL) + " min.)");
 }
 
-// Kodo patikra. Tikroje sistemoje M5Stack siųstų užklausą serveriui (HTTP/MQTT).
+// Kodo patikra. Tikroje sistemoje M5Stack siųstų užklausą serveriui per HTTP.
 bool verifyCode(const String& code) {
   if (codeUsed || activeCode.length() == 0) return false;
   if (millis() - codeCreatedAt > CODE_TTL_MS) {
